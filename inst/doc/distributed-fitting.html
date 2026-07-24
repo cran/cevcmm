@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+
+
+<title>Distributed fitting with cevcmm</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Distributed fitting with cevcmm</h1>
+
+
+
+<div id="when-you-need-this" class="section level2">
+<h2>When you need this</h2>
+<p>Three scenarios call for the distributed API:</p>
+<ol style="list-style-type: decimal">
+<li><strong>Data lives on <span class="math inline">\(K\)</span>
+different machines</strong> — privacy or governance constraints prevent
+pooling, but each site can publish a small summary.</li>
+<li><strong>Data is on one machine but doesn’t fit in memory</strong> —
+process chunk by chunk and accumulate.</li>
+<li><strong>Streaming data</strong> — new batches arrive over time and
+refitting from scratch is expensive.</li>
+</ol>
+<p>All three are solved with the same primitive: each chunk produces a
+<code>vcmm_ss</code> summary; summaries are additive; the fit is
+computed from the aggregate.</p>
+</div>
+<div id="the-math-guarantee" class="section level2">
+<h2>The math guarantee</h2>
+<p>Theorem 1 of Jalili and Lin (2025): partition the data into <span class="math inline">\(K\)</span> chunks, compute a sufficient-statistics
+summary on each chunk, sum the summaries, and fit. The result is
+<strong>bit-equivalent</strong> (up to BLAS summation noise) to fitting
+on the pooled data. The summaries lose no information — they
+<em>are</em> the sufficient statistics for the VCMM likelihood.</p>
+<p>The summary on chunk <span class="math inline">\(k\)</span> stores
+<span class="math display">\[
+\bigl(a_k,\; b_k,\; C_k,\; (Z^\top Z)_k,\; (Z^\top y)_k,\; (X^\top
+Z)_k,\; n_k\bigr)
+\]</span> where <span class="math inline">\(a = y^\top y\)</span>, <span class="math inline">\(b = X^\top y\)</span>, <span class="math inline">\(C = X^\top X\)</span>. Adding summaries across
+chunks is element-wise addition; the aggregate is the same as the single
+summary you would have computed on the pooled data.</p>
+</div>
+<div id="setup" class="section level2">
+<h2>Setup</h2>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(cevcmm)</span></code></pre></div>
+</div>
+<div id="simulate" class="section level2">
+<h2>Simulate</h2>
+<p>A modest example: <span class="math inline">\(N = 1200\)</span>
+observations, <span class="math inline">\(K = 1\)</span> varying
+covariate, <span class="math inline">\(q = 4\)</span> independent random
+effects. Then we’ll split it into 3 nodes.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">23</span>)</span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>N <span class="ot">&lt;-</span> <span class="dv">1200</span><span class="dt">L</span></span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a>q <span class="ot">&lt;-</span> <span class="dv">4</span><span class="dt">L</span></span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a></span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a>t <span class="ot">&lt;-</span> <span class="fu">runif</span>(N)</span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">runif</span>(N)</span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a>Z <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">rnorm</span>(N <span class="sc">*</span> q), N, q)</span>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a></span>
+<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a>beta_1_fun <span class="ot">&lt;-</span> <span class="cf">function</span>(u) <span class="fu">sin</span>(<span class="dv">2</span> <span class="sc">*</span> pi <span class="sc">*</span> u)</span>
+<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a>alpha_true <span class="ot">&lt;-</span> <span class="fu">rnorm</span>(q, <span class="at">sd =</span> <span class="fl">0.5</span>)</span>
+<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a>y <span class="ot">&lt;-</span> <span class="dv">2</span> <span class="sc">+</span> <span class="fu">beta_1_fun</span>(t) <span class="sc">*</span> x <span class="sc">+</span> <span class="fu">as.vector</span>(Z <span class="sc">%*%</span> alpha_true) <span class="sc">+</span></span>
+<span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a>     <span class="fu">rnorm</span>(N, <span class="at">sd =</span> <span class="fl">0.5</span>)</span></code></pre></div>
+</div>
+<div id="pattern-1-list-of-node-summaries" class="section level2">
+<h2>Pattern 1 — list of node summaries</h2>
+<p>This is the “data on <span class="math inline">\(K\)</span> machines”
+case. Each node:</p>
+<ol style="list-style-type: decimal">
+<li>computes the same spline design matrix on its own slice of <span class="math inline">\(t\)</span> and <span class="math inline">\(X\)</span>,</li>
+<li>calls <code>node_summary()</code> on its slice,</li>
+<li>ships the resulting <code>vcmm_ss</code> object (small — a few KB
+regardless of <span class="math inline">\(n_k\)</span>) to the central
+node.</li>
+</ol>
+<p>The central node sums the summaries and calls
+<code>fit_from_summaries()</code>.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="co"># Assign each observation to one of 3 nodes</span></span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>node_id <span class="ot">&lt;-</span> <span class="fu">sample.int</span>(<span class="dv">3</span><span class="dt">L</span>, N, <span class="at">replace =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>splits  <span class="ot">&lt;-</span> <span class="fu">split</span>(<span class="fu">seq_len</span>(N), node_id)</span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a><span class="fu">lengths</span>(splits)</span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a><span class="co">#&gt;   1   2   3 </span></span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a><span class="co">#&gt; 405 401 394</span></span></code></pre></div>
+<p>Build the spline design once. (In a real deployment, each node would
+construct its piece of the design locally using the same
+<code>n_basis</code>, <code>degree</code>, and knot placement — the
+package handles this automatically as long as the inputs agree.)</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>design <span class="ot">&lt;-</span> <span class="fu">build_vcmm_design</span>(<span class="at">X =</span> x, <span class="at">t =</span> t)</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>X_d    <span class="ot">&lt;-</span> design<span class="sc">$</span>X_design</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="co"># N rows x p columns; p = intercept + spline-basis coefficients,</span></span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a><span class="co"># with n_basis auto-picked from the sample size.</span></span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="fu">dim</span>(X_d)</span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a><span class="co">#&gt; [1] 1200   15</span></span></code></pre></div>
+<p>Each node produces a summary:</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>summaries <span class="ot">&lt;-</span> <span class="fu">lapply</span>(splits, <span class="cf">function</span>(idx) {</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>  <span class="fu">node_summary</span>(y[idx], X_d[idx, , <span class="at">drop =</span> <span class="cn">FALSE</span>], Z[idx, , <span class="at">drop =</span> <span class="cn">FALSE</span>])</span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>})</span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>summaries[[<span class="dv">1</span>]]</span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a><span class="co">#&gt; &lt;vcmm_ss&gt;  one-batch sufficient statistics</span></span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a><span class="co">#&gt;   n_obs : 405</span></span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a><span class="co">#&gt;   p     : 15   (fixed-effects columns)</span></span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a><span class="co">#&gt;   q     : 4   (random-effects columns)</span></span>
+<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a><span class="co">#&gt;   a     : 2461</span></span></code></pre></div>
+<p>The size of each summary is independent of <span class="math inline">\(n_k\)</span>:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="fu">object.size</span>(summaries[[<span class="dv">1</span>]])</span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a><span class="co">#&gt; 4776 bytes</span></span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a><span class="fu">object.size</span>(y[splits[[<span class="dv">1</span>]]]) <span class="sc">+</span> <span class="fu">object.size</span>(X_d[splits[[<span class="dv">1</span>]], ])</span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a><span class="co">#&gt; 52104 bytes</span></span></code></pre></div>
+<p>Now fit from the summaries — pass the list directly:</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>ctrl <span class="ot">&lt;-</span> <span class="fu">vcmm_control</span>(<span class="at">sigma_eps       =</span> <span class="fl">0.5</span>,</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>                     <span class="at">sigma_alpha     =</span> <span class="fl">0.5</span>,</span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>                     <span class="at">update_variance =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a></span>
+<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>fit_dist <span class="ot">&lt;-</span> <span class="fu">fit_from_summaries</span>(summaries,</span>
+<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a>                               <span class="at">penalty =</span> design<span class="sc">$</span>penalty,</span>
+<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a>                               <span class="at">control =</span> ctrl,</span>
+<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a>                               <span class="at">method  =</span> <span class="st">&quot;ss&quot;</span>,</span>
+<span id="cb7-9"><a href="#cb7-9" tabindex="-1"></a>                               <span class="at">re_cov  =</span> <span class="st">&quot;diag&quot;</span>)</span>
+<span id="cb7-10"><a href="#cb7-10" tabindex="-1"></a>fit_dist</span>
+<span id="cb7-11"><a href="#cb7-11" tabindex="-1"></a><span class="co">#&gt; &lt;vcmm_fit&gt;  Varying Coefficient Mixed-Effects Model fit</span></span>
+<span id="cb7-12"><a href="#cb7-12" tabindex="-1"></a><span class="co">#&gt;   method      : SS</span></span>
+<span id="cb7-13"><a href="#cb7-13" tabindex="-1"></a><span class="co">#&gt;   n_obs       : 1200</span></span>
+<span id="cb7-14"><a href="#cb7-14" tabindex="-1"></a><span class="co">#&gt;   p (fixed)   : 15</span></span>
+<span id="cb7-15"><a href="#cb7-15" tabindex="-1"></a><span class="co">#&gt;   q (random)  : 4</span></span>
+<span id="cb7-16"><a href="#cb7-16" tabindex="-1"></a><span class="co">#&gt;   RE cov      : diag</span></span>
+<span id="cb7-17"><a href="#cb7-17" tabindex="-1"></a><span class="co">#&gt;   iterations  : 5 (converged)</span></span>
+<span id="cb7-18"><a href="#cb7-18" tabindex="-1"></a><span class="co">#&gt;   sigma_eps   : 0.4845</span></span>
+<span id="cb7-19"><a href="#cb7-19" tabindex="-1"></a><span class="co">#&gt;   sigma_alpha : 0.7251</span></span>
+<span id="cb7-20"><a href="#cb7-20" tabindex="-1"></a><span class="co">#&gt;   elapsed     : &lt;0.001 sec</span></span></code></pre></div>
+</div>
+<div id="verify-bit-equivalence-against-pooled-fitting" class="section level2">
+<h2>Verify bit-equivalence against pooled fitting</h2>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>fit_pooled <span class="ot">&lt;-</span> <span class="fu">vcmm</span>(y, <span class="at">X =</span> x, <span class="at">Z =</span> Z, <span class="at">t =</span> t,</span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>                   <span class="at">method =</span> <span class="st">&quot;ss&quot;</span>, <span class="at">re_cov =</span> <span class="st">&quot;diag&quot;</span>,</span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a>                   <span class="at">control =</span> ctrl)</span>
+<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a></span>
+<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a><span class="co"># beta estimates</span></span>
+<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a><span class="fu">max</span>(<span class="fu">abs</span>(fit_pooled<span class="sc">$</span>beta <span class="sc">-</span> fit_dist<span class="sc">$</span>beta))</span>
+<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a><span class="co">#&gt; [1] 1.107447e-14</span></span>
+<span id="cb8-8"><a href="#cb8-8" tabindex="-1"></a></span>
+<span id="cb8-9"><a href="#cb8-9" tabindex="-1"></a><span class="co"># alpha estimates</span></span>
+<span id="cb8-10"><a href="#cb8-10" tabindex="-1"></a><span class="fu">max</span>(<span class="fu">abs</span>(fit_pooled<span class="sc">$</span>alpha <span class="sc">-</span> fit_dist<span class="sc">$</span>alpha))</span>
+<span id="cb8-11"><a href="#cb8-11" tabindex="-1"></a><span class="co">#&gt; [1] 2.220446e-16</span></span>
+<span id="cb8-12"><a href="#cb8-12" tabindex="-1"></a></span>
+<span id="cb8-13"><a href="#cb8-13" tabindex="-1"></a><span class="co"># variance components</span></span>
+<span id="cb8-14"><a href="#cb8-14" tabindex="-1"></a><span class="fu">all.equal</span>(fit_pooled<span class="sc">$</span>sigma_eps,   fit_dist<span class="sc">$</span>sigma_eps)</span>
+<span id="cb8-15"><a href="#cb8-15" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span>
+<span id="cb8-16"><a href="#cb8-16" tabindex="-1"></a><span class="fu">all.equal</span>(fit_pooled<span class="sc">$</span>sigma_alpha, fit_dist<span class="sc">$</span>sigma_alpha)</span>
+<span id="cb8-17"><a href="#cb8-17" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
+<p>The maximum coefficient difference sits at the BLAS summation-noise
+floor — typically near machine epsilon (<span class="math inline">\(\sim
+10^{-15}\)</span>). The distributed fit <em>is</em> the pooled fit; only
+the path that produced it differs.</p>
+</div>
+<div id="pattern-2-streaming-accumulator" class="section level2">
+<h2>Pattern 2 — streaming accumulator</h2>
+<p>When you have many small chunks and don’t want to keep them all in
+memory, use the accumulator instead of a list. The accumulator stores a
+running sum of the sufficient statistics; chunks can be incorporated and
+discarded as they arrive.</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>p <span class="ot">&lt;-</span> <span class="fu">ncol</span>(X_d)</span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>acc <span class="ot">&lt;-</span> <span class="fu">init_accumulator</span>(<span class="at">p =</span> p, <span class="at">q =</span> q)</span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a></span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a><span class="co"># Pretend chunks arrive one at a time</span></span>
+<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a><span class="cf">for</span> (k <span class="cf">in</span> <span class="fu">seq_along</span>(splits)) {</span>
+<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a>  idx <span class="ot">&lt;-</span> splits[[k]]</span>
+<span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a>  ss_k <span class="ot">&lt;-</span> <span class="fu">compute_sufficient_stats</span>(y[idx],</span>
+<span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a>                                   X_d[idx, , <span class="at">drop =</span> <span class="cn">FALSE</span>],</span>
+<span id="cb9-9"><a href="#cb9-9" tabindex="-1"></a>                                   Z[idx, , <span class="at">drop =</span> <span class="cn">FALSE</span>])</span>
+<span id="cb9-10"><a href="#cb9-10" tabindex="-1"></a>  acc <span class="ot">&lt;-</span> <span class="fu">accumulate_stats</span>(acc, ss_k)</span>
+<span id="cb9-11"><a href="#cb9-11" tabindex="-1"></a>}</span>
+<span id="cb9-12"><a href="#cb9-12" tabindex="-1"></a>acc</span>
+<span id="cb9-13"><a href="#cb9-13" tabindex="-1"></a><span class="co">#&gt; &lt;vcmm_accumulator&gt;  accumulated sufficient statistics</span></span>
+<span id="cb9-14"><a href="#cb9-14" tabindex="-1"></a><span class="co">#&gt;   n_obs : 1200</span></span>
+<span id="cb9-15"><a href="#cb9-15" tabindex="-1"></a><span class="co">#&gt;   p     : 15   (fixed-effects columns)</span></span>
+<span id="cb9-16"><a href="#cb9-16" tabindex="-1"></a><span class="co">#&gt;   q     : 4   (random-effects columns)</span></span>
+<span id="cb9-17"><a href="#cb9-17" tabindex="-1"></a><span class="co">#&gt;   a     : 7587</span></span></code></pre></div>
+<p>Fit from the accumulator — same call signature:</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a>fit_acc <span class="ot">&lt;-</span> <span class="fu">fit_from_summaries</span>(acc, <span class="at">penalty =</span> design<span class="sc">$</span>penalty,</span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>                              <span class="at">control =</span> ctrl, <span class="at">method =</span> <span class="st">&quot;ss&quot;</span>, <span class="at">re_cov =</span> <span class="st">&quot;diag&quot;</span>)</span>
+<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a></span>
+<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a><span class="co"># Same answer as Pattern 1</span></span>
+<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a><span class="fu">max</span>(<span class="fu">abs</span>(fit_acc<span class="sc">$</span>beta <span class="sc">-</span> fit_dist<span class="sc">$</span>beta))</span>
+<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a><span class="co">#&gt; [1] 0</span></span></code></pre></div>
+</div>
+<div id="identifiability-for-od-designs" class="section level2">
+<h2>Identifiability for OD designs</h2>
+<p>When <code>rowSums(Z)</code> is constant — for example, a row of
+<span class="math inline">\(Z\)</span> has exactly one “origin”
+indicator and one “destination” indicator, so each row sums to <span class="math inline">\(s = 2\)</span> — the model has a one-dimensional
+identifiability redundancy. For any scalar <span class="math inline">\(c\)</span>, replacing <span class="math display">\[
+\alpha \;\mapsto\; \alpha + c\mathbf{1}, \qquad
+\beta_0 \;\mapsto\; \beta_0 - c\,s
+\]</span> leaves <span class="math inline">\(Z\alpha +
+\beta_0\mathbf{1}\)</span> — and hence the likelihood — unchanged.
+<code>vcmm()</code> detects this automatically by inspecting the raw
+<span class="math inline">\(Z\)</span> matrix and applies a centering
+shift so that <span class="math inline">\(\sum_j \hat\alpha_j =
+0\)</span>.</p>
+<p><code>fit_from_summaries()</code> doesn’t auto-detect the row-sum
+from the sufficient statistics, so you supply it explicitly via
+<code>rowsum_constant</code>:</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="co"># Skeleton — see vignette(&quot;od-migration&quot;) for a complete runnable example.</span></span>
+<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a><span class="co"># G and Sigma_spatial come from the OD setup (number of regions and an</span></span>
+<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a><span class="co"># initial spatial covariance matrix).</span></span>
+<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a>fit_dist_od <span class="ot">&lt;-</span> <span class="fu">fit_from_summaries</span>(</span>
+<span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a>  summaries, <span class="at">penalty =</span> design<span class="sc">$</span>penalty, <span class="at">control =</span> ctrl,</span>
+<span id="cb11-6"><a href="#cb11-6" tabindex="-1"></a>  <span class="at">method =</span> <span class="st">&quot;ss&quot;</span>, <span class="at">re_cov =</span> <span class="st">&quot;kronecker&quot;</span>,</span>
+<span id="cb11-7"><a href="#cb11-7" tabindex="-1"></a>  <span class="at">n_groups           =</span> G,              <span class="co"># number of OD regions</span></span>
+<span id="cb11-8"><a href="#cb11-8" tabindex="-1"></a>  <span class="at">Sigma_spatial_init =</span> Sigma_spatial,  <span class="co"># G x G initial spatial covariance</span></span>
+<span id="cb11-9"><a href="#cb11-9" tabindex="-1"></a>  <span class="at">rowsum_constant    =</span> <span class="dv">2</span>               <span class="co"># matches what vcmm() applies internally</span></span>
+<span id="cb11-10"><a href="#cb11-10" tabindex="-1"></a>)</span></code></pre></div>
+<p>Without <code>rowsum_constant</code>, the distributed fit’s <span class="math inline">\(\hat\beta_0\)</span> and <span class="math inline">\(\hat\alpha\)</span> differ from the pooled fit’s
+by exactly the centering shift. The fits are the same up to the
+redundancy; only the choice of representative within the equivalence
+class differs.</p>
+<p>See <code>vignette(&quot;od-migration&quot;, package = &quot;cevcmm&quot;)</code> for a
+full OD example.</p>
+</div>
+<div id="where-to-go-next" class="section level2">
+<h2>Where to go next</h2>
+<ul>
+<li><strong>OD migration with Kronecker covariance</strong>:
+<code>vignette(&quot;od-migration&quot;, package = &quot;cevcmm&quot;)</code>.</li>
+<li><strong>Basic single-machine usage</strong>:
+<code>vignette(&quot;getting-started&quot;, package = &quot;cevcmm&quot;)</code>.</li>
+</ul>
+</div>
+<div id="reference" class="section level2">
+<h2>Reference</h2>
+<p>Jalili, L. and Lin, L.-H. (2025). <em>Scalable and
+Communication-Efficient Varying Coefficient Mixed Effect Models:
+Methodology, Theory, and Applications.</em> arXiv:2511.12732; under
+review at <em>Journal of the American Statistical Association</em>.</p>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>
