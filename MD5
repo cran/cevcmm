@@ -1,6 +1,6 @@
-7e425b3bc5d19db404ec3a73f2e0dd99 *DESCRIPTION
+6a8d9517549a7f03fecf10a351c4c498 *DESCRIPTION
 8e9a27ceb81a2fa61c2c3a911545712a *NAMESPACE
-b323dadb6c8f026dbe3608d20b5a15f1 *NEWS.md
+cd8acbf3889bd14f580fb1a4dce8959d *NEWS.md
 bafe026c275f1bdc8db8378e94776fad *R/RcppExports.R
 02e705842ddc79e8b581748b0366ea66 *R/cevcmm-package.R
 14fe6b75d1ae2ef64964c62384351db9 *R/control.R
@@ -27,7 +27,7 @@ cb538709cfb9f59426c089111269e59c *inst/doc/getting-started.R
 d087420e63868fb2897b3120afa9fc78 *inst/doc/getting-started.html
 666b68d3befce209086263d569e30082 *inst/doc/od-migration.R
 3754d5c3d1a4761e382c5e8627e56a84 *inst/doc/od-migration.Rmd
-7407451901c1b116cd5fceac623a2790 *inst/doc/od-migration.html
+b174d8f4240f2fe660a265e670ad5cd3 *inst/doc/od-migration.html
 001ecc5fe91cdb8481a2e435a76ef5bd *inst/extdata/od_migration.csv
 89dfb10a39d65326d9625745cbb1bcf1 *man/accumulate_stats.Rd
 70bb390adc07cac4a1fc4d39b24d165b *man/build_kronecker_precision.Rd
@@ -64,7 +64,7 @@ a16693bd202880bf952d304baf3e939c *man/vcmm.Rd
 ac7f32ae0469f62e0a78e584fcc930b9 *src/Makevars.win
 149d3c9cc8a733ba1f8879312e891f5c *src/RcppExports.cpp
 79e6dc80a7788f242c4bb227bb35d431 *src/cevcmm_rcpp_init.cpp
-111e7ad543311013ce71062ac6b65491 *src/compute_sufficient_stats_cpp.cpp
+5cdd04c6854bf3d9fae6c883e87a637c *src/compute_sufficient_stats_cpp.cpp
 48f7ca23f7aaeb385179ee9378915d3b *src/solve_cpp.cpp
 c027a56da180801d1312d5ced381bc4f *tests/testthat.R
 0cd77f162599b3d1e76c49ab7b3df1d0 *tests/testthat/helper-data.R
